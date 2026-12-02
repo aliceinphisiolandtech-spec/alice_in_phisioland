@@ -210,8 +210,8 @@ const BasePriceEditor = ({
 /**
  * Omnibus — globalna „najniższa cena z 30 dni”. Przełącznik odsłania pole
  * z kwotą; wyłączenie zapisuje się od razu (czyści wartość), kwotę zapisuje
- * przycisk. Na stronie pojawia się tylko przy przekreślonej cenie, gdy
- * naliczony rabat nie ma własnej wartości.
+ * przycisk. W koszyku widać ją zawsze, gdy jest włączona — także bez
+ * promocji (patrz resolveOmnibusLowestPrice).
  */
 const GlobalLowestPriceEditor = ({ saved }: { saved: number | null }) => {
   const router = useRouter();
@@ -272,9 +272,10 @@ const GlobalLowestPriceEditor = ({ saved }: { saved: number | null }) => {
               )}
             </p>
             <p className="mt-0.5 text-xs leading-relaxed text-gray-600">
-              Wartość globalna — pokazuje się pod przekreśloną ceną, gdy
-              naliczony rabat nie ma własnej. Bez obniżki nie pokazuje się
-              nigdzie.
+              Wartość globalna — pokazuje się w koszyku pod ceną zawsze, gdy
+              jest włączona: bez promocji jako „Najniższa cena z ostatnich 30
+              dni”, a przy obniżce, gdy naliczony rabat nie ma własnej
+              wartości.
             </p>
           </div>
         </div>

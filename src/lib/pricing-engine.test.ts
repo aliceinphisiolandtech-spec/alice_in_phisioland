@@ -280,10 +280,11 @@ describe("snapshot pozycji", () => {
 describe("Omnibus — najniższa cena z 30 dni", () => {
   const GLOBAL = 9_900;
 
-  it("bez obniżki nie pokazujemy nic, nawet przy włączonej wartości globalnej", () => {
+  it("bez obniżki pokazujemy wartość globalną, a wyłączona globalna = nic", () => {
     const result = calculatePrice({ baseAmount: BASE });
 
-    expect(resolveOmnibusLowestPrice(result, GLOBAL)).toBeNull();
+    expect(resolveOmnibusLowestPrice(result, GLOBAL)).toBe(GLOBAL);
+    expect(resolveOmnibusLowestPrice(result, null)).toBeNull();
   });
 
   it("wartość przypięta do naliczonego rabatu wygrywa z globalną", () => {

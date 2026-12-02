@@ -260,18 +260,21 @@ export function calculatePrice({
 }
 
 /**
- * Omnibus: którą „najniższą cenę z 30 dni” pokazać przy przekreślonej cenie.
+ * Omnibus: którą „najniższą cenę z 30 dni” pokazać przy cenie.
  *
- * - Bez realnej obniżki nic — nie ma przekreślenia, więc nie ma obowiązku.
- * - Wartość z rabatu, który faktycznie wszedł do wyliczenia (pierwszy, który ją
- *   ma — kolejność pozycji: obniżka automatyczna, potem kod).
- * - W przeciwnym razie wartość globalna z ustawień cen (null = wyłączona).
+ * - Bez obniżki: wartość globalna z ustawień cen (klientka chce ją widzieć
+ *   zawsze, gdy jest włączona). Wartości przypięte do rabatów nie mają tu
+ *   zastosowania — żaden rabat się nie naliczył.
+ * - Przy obniżce: wartość z rabatu, który faktycznie wszedł do wyliczenia
+ *   (pierwszy, który ją ma — kolejność: obniżka automatyczna, potem kod),
+ *   a gdy żaden jej nie ma — globalna.
+ * - null = nic nie pokazujemy.
  */
 export function resolveOmnibusLowestPrice(
   pricing: Pick<PriceResult, "baseAmount" | "finalAmount" | "lines">,
   globalLowestPrice30d: number | null,
 ): number | null {
-  if (pricing.finalAmount >= pricing.baseAmount) return null;
+  if (pricing.finalAmount >= pricing.baseAmount) return globalLowestPrice30d;
 
   const fromLine = pricing.lines.find(
     (line) => line.lowestPrice30d != null,

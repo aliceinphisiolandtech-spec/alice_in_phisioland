@@ -43,9 +43,9 @@ export const OrderSummary = ({
   const showStrikeThrough =
     hasDiscount && pricing.baseAmount > pricing.finalAmount;
 
-  // Omnibus: przy przekreślonej cenie stoi najniższa cena z 30 dni przed
-  // obniżką — z rabatu, który faktycznie wszedł do wyliczenia, a gdy ten jej
-  // nie ma, z ustawień globalnych. Szczegóły w resolveOmnibusLowestPrice.
+  // Omnibus: najniższa cena z 30 dni — przy obniżce z rabatu, który faktycznie
+  // wszedł do wyliczenia (albo globalna), bez obniżki globalna z ustawień cen.
+  // Szczegóły w resolveOmnibusLowestPrice.
   const lowestPrice30d = resolveOmnibusLowestPrice(
     pricing,
     omnibusGlobalLowestPrice,
@@ -84,9 +84,12 @@ export const OrderSummary = ({
                 </span>
               )}
             </div>
-            {showStrikeThrough && lowestPrice30d !== null && (
+            {lowestPrice30d !== null && (
               <p className="mt-1 text-xs text-gray-500">
-                Najniższa cena z 30 dni przed obniżką:{" "}
+                {/* Bez obniżki „przed obniżką” byłoby nieprawdą. */}
+                {showStrikeThrough
+                  ? "Najniższa cena z 30 dni przed obniżką:"
+                  : "Najniższa cena z ostatnich 30 dni:"}{" "}
                 <span className="font-semibold">
                   {formatPln(lowestPrice30d)}
                 </span>

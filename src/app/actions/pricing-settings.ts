@@ -92,10 +92,10 @@ export async function updateBasePriceAction(basePriceGrosze: number) {
 /**
  * Omnibus: globalna najniższa cena z 30 dni przed obniżką. `null` wyłącza.
  *
- * Pokazuje się przy przekreślonej cenie, gdy naliczony rabat nie ma własnej
- * wartości. Bez obniżki nie pokazuje się nigdzie — to informacja o obniżce,
- * nie o cenie. Celowo POZA piaskownicą: to dopisek prawny, nie cena, więc nie
- * ma czego testować na sobie przed publikacją.
+ * Pokazuje się w koszyku zawsze, gdy jest włączona: bez promocji samodzielnie,
+ * przy obniżce — gdy naliczony rabat nie ma własnej wartości. Celowo POZA
+ * piaskownicą: to dopisek prawny, nie cena, więc nie ma czego testować na
+ * sobie przed publikacją.
  */
 export async function updateGlobalLowestPrice30dAction(grosze: number | null) {
   const session = await requireAdmin();
