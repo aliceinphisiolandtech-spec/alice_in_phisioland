@@ -14,6 +14,7 @@ import {
   MIN_CHARGE_GROSZE,
 } from "@/lib/pricing";
 import { z } from "zod";
+import { LowestPrice30dSchema } from "@/lib/validators/coupon";
 
 const BasePriceSchema = z
   .number()
@@ -84,6 +85,46 @@ export async function updateBasePriceAction(basePriceGrosze: number) {
     return { success: true, sandboxOnly: toSandbox };
   } catch (error) {
     console.error("Base price update error:", error);
+    return { error: "Błąd bazy danych podczas zapisu ceny." };
+  }
+}
+
+/**
+ * Omnibus: globalna najniższa cena z 30 dni przed obniżką. `null` wyłącza.
+ *
+ * Pokazuje się przy przekreślonej cenie, gdy naliczony rabat nie ma własnej
+ * wartości. Bez obniżki nie pokazuje się nigdzie — to informacja o obniżce,
+ * nie o cenie. Celowo POZA piaskownicą: to dopisek prawny, nie cena, więc nie
+ * ma czego testować na sobie przed publikacją.
+ */
+export async function updateGlobalLowestPrice30dAction(grosze: number | null) {
+  const session = await requireAdmin();
+  if (!session) return { error: "Brak uprawnień administratora." };
+
+  const validation = LowestPrice30dSchema.safeParse(grosze);
+  if (!validation.success) {
+    return { error: validation.error.issues[0].message };
+  }
+
+  try {
+    await prisma.pricingSettings.upsert({
+      where: { id: PRICING_SETTINGS_ID },
+      update: { lowestPrice30dGrosze: validation.data },
+      create: {
+        id: PRICING_SETTINGS_ID,
+        basePriceGrosze: DEFAULT_BASE_PRICE_GROSZE,
+        regularPriceGrosze: DEFAULT_REGULAR_PRICE_GROSZE,
+        lowestPrice30dGrosze: validation.data,
+      },
+    });
+
+    revalidatePath("/admin/rabaty");
+    revalidatePath("/zakup");
+    // Popup i pasek promocji siedzą w layoucie części publicznej.
+    revalidatePath("/", "layout");
+    return { success: true };
+  } catch (error) {
+    console.error("Global lowest price update error:", error);
     return { error: "Błąd bazy danych podczas zapisu ceny." };
   }
 }

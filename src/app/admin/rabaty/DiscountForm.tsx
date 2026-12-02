@@ -16,11 +16,14 @@ import type { SaveDiscountInput } from "@/lib/validators/coupon";
 import {
   DateWindowFields,
   FormSection,
+  LOWEST_PRICE_MISSING_MESSAGE,
+  LowestPrice30dField,
   PricePreview,
   SegmentedControl,
   SwitchRow,
   inputClass,
   labelClass,
+  useLowestPrice30d,
 } from "./_shared";
 import type { DiscountRow } from "./types";
 
@@ -71,6 +74,8 @@ export const DiscountForm = ({
     editing?.stackableWithSale ?? false,
   );
 
+  const lowest = useLowestPrice30d(editing?.lowestPrice30dGrosze ?? null);
+
   const [isSaving, startSaving] = useTransition();
 
   const parsedPercent = Number(percent);
@@ -94,6 +99,12 @@ export const DiscountForm = ({
     : null;
 
   const handleSubmit = () => {
+    const lowestPrice30d = lowest.toGrosze();
+    if (lowestPrice30d === undefined) {
+      toast.error(LOWEST_PRICE_MISSING_MESSAGE);
+      return;
+    }
+
     const input: SaveDiscountInput = {
       code,
       type,
@@ -103,6 +114,7 @@ export const DiscountForm = ({
       validFrom: windowEnabled ? localInputToIso(validFrom) : null,
       validUntil: windowEnabled ? localInputToIso(validUntil, true) : null,
       stackableWithSale: stackable,
+      lowestPrice30d,
     };
 
     startSaving(async () => {
@@ -276,6 +288,13 @@ export const DiscountForm = ({
             }
             icon={<Layers size={16} />}
             tone="warn"
+          />
+
+          {/* --- OMNIBUS --- */}
+          <LowestPrice30dField
+            idPrefix="df"
+            state={lowest}
+            description="Włącz przy kodach ogłaszanych publicznie (post, strona, influencer). Przy kodzie dla jednej osoby nie jest wymagana. Wyłączone = wartość globalna z ustawień cen, jeśli jest włączona."
           />
         </FormSection>
 

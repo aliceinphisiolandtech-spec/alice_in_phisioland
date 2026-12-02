@@ -12,6 +12,8 @@ export interface PricingSettingsRow {
   regularPriceGrosze: number;
   sandboxEnabled: boolean;
   sandboxBasePriceGrosze: number | null;
+  /** Omnibus: globalna najniższa cena z 30 dni (grosze); null = wyłączona. */
+  lowestPrice30dGrosze: number | null;
 }
 
 export interface DiscountRow {
@@ -28,6 +30,8 @@ export interface DiscountRow {
   /** Utworzone lub zmienione w piaskownicy — niewidoczne dla klientek. */
   isSandbox: boolean;
   stackableWithSale: boolean;
+  /** Najniższa cena z 30 dni przed obniżką (grosze, Omnibus). */
+  lowestPrice30dGrosze: number | null;
   /** Suma rabatów udzielonych tym kodem (grosze, tylko opłacone zamówienia). */
   totalDiscountGrosze: number;
 }
@@ -89,6 +93,8 @@ export interface EmailDiscountRow {
   validUntil: string | null;
   /** Utworzone lub zmienione w piaskownicy — niewidoczne dla klientek. */
   isSandbox: boolean;
+  /** Najniższa cena z 30 dni przed obniżką (grosze, Omnibus). */
+  lowestPrice30dGrosze: number | null;
   members: { id: string; email: string }[];
   ordersCount: number;
   totalDiscountGrosze: number;

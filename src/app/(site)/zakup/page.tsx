@@ -24,7 +24,7 @@ const page = async () => {
 
   // Wycena startowa: przecena i zniżka dla puli maili naliczają się same,
   // więc klientka widzi właściwą kwotę już przy wejściu, bez klikania.
-  const { pricing, sandbox, omnibusLowestPrices } =
+  const { pricing, sandbox, omnibusGlobalLowestPrice } =
     await resolveCheckoutPricing({
       email: session?.user?.email,
       isAdmin: session?.user?.role === "admin",
@@ -36,7 +36,7 @@ const page = async () => {
         session={session}
         initialPricing={pricing}
         sandbox={sandbox}
-        omnibusLowestPrices={omnibusLowestPrices}
+        omnibusGlobalLowestPrice={omnibusGlobalLowestPrice}
       />
       <PWAWarning />
     </>

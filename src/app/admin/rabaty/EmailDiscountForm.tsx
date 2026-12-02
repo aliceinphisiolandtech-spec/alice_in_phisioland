@@ -15,11 +15,14 @@ import type { SaveEmailDiscountInput } from "@/lib/validators/discounts";
 import {
   DateWindowFields,
   FormSection,
+  LOWEST_PRICE_MISSING_MESSAGE,
+  LowestPrice30dField,
   PricePreview,
   SegmentedControl,
   SwitchRow,
   inputClass,
   labelClass,
+  useLowestPrice30d,
 } from "./_shared";
 import type { EmailDiscountRow, WaitlistSourceRow } from "./types";
 
@@ -80,6 +83,8 @@ export const EmailDiscountForm = ({
     isoToLocalInput(editing?.validUntil ?? null),
   );
 
+  const lowest = useLowestPrice30d(editing?.lowestPrice30dGrosze ?? null);
+
   const [isSaving, startSaving] = useTransition();
 
   const parsedPercent = Number(percent);
@@ -103,6 +108,12 @@ export const EmailDiscountForm = ({
     : null;
 
   const handleSubmit = () => {
+    const lowestPrice30d = lowest.toGrosze();
+    if (lowestPrice30d === undefined) {
+      toast.error(LOWEST_PRICE_MISSING_MESSAGE);
+      return;
+    }
+
     const input: SaveEmailDiscountInput = {
       name,
       type,
@@ -111,6 +122,7 @@ export const EmailDiscountForm = ({
       usageLimit: limitEnabled && usageLimit !== "" ? Number(usageLimit) : null,
       validFrom: windowEnabled ? localInputToIso(validFrom) : null,
       validUntil: windowEnabled ? localInputToIso(validUntil, true) : null,
+      lowestPrice30d,
     };
 
     startSaving(async () => {
@@ -305,6 +317,12 @@ export const EmailDiscountForm = ({
               onUntil={setValidUntil}
             />
           </SwitchRow>
+
+          <LowestPrice30dField
+            idPrefix="ef"
+            state={lowest}
+            description="Zniżki dla wybranych osób zwykle tego nie wymagają (to obniżka indywidualna). Wyłączone = wartość globalna z ustawień cen, jeśli jest włączona."
+          />
         </FormSection>
 
         <div className="flex gap-3 border-t border-gray-100 pt-5">

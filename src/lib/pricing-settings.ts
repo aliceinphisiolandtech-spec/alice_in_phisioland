@@ -27,6 +27,8 @@ export interface PricingSettingsData {
   regularPriceGrosze: number;
   sandboxEnabled: boolean;
   sandboxBasePriceGrosze: number | null;
+  /** Omnibus: globalna najniższa cena z 30 dni (grosze); null = wyłączona. */
+  lowestPrice30dGrosze: number | null;
 }
 
 const FALLBACK: PricingSettingsData = {
@@ -34,6 +36,7 @@ const FALLBACK: PricingSettingsData = {
   regularPriceGrosze: DEFAULT_REGULAR_PRICE_GROSZE,
   sandboxEnabled: false,
   sandboxBasePriceGrosze: null,
+  lowestPrice30dGrosze: null,
 };
 
 /**
@@ -53,6 +56,7 @@ export async function getPricingSettings(): Promise<PricingSettingsData> {
     regularPriceGrosze: row.regularPriceGrosze,
     sandboxEnabled: row.sandboxEnabled,
     sandboxBasePriceGrosze: row.sandboxBasePriceGrosze,
+    lowestPrice30dGrosze: row.lowestPrice30dGrosze,
   };
 }
 

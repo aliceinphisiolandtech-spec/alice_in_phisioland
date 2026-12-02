@@ -245,6 +245,11 @@ model DiscountCode {
   // Dedup powiadomienia o wyczerpaniu limitu (ustawiane atomowo w webhooku).
   exhaustedNotifiedAt DateTime?
 
+  /// Omnibus: najniższa cena z 30 dni przed obniżką (grosze), pokazywana przy
+  /// przekreślonej cenie, gdy naliczył się ten kod. null = bez dopisku
+  /// (wtedy ewentualnie wartość globalna z PricingSettings).
+  lowestPrice30dGrosze Int?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -268,6 +273,11 @@ model PricingSettings {
   /// Cena bazowa podstawiana WYŁĄCZNIE adminowi w piaskownicy (grosze).
   /// null = piaskownica liczy od normalnej ceny sprzedaży.
   sandboxBasePriceGrosze Int?
+
+  /// Omnibus: globalna najniższa cena z 30 dni przed obniżką (grosze). Używana
+  /// przy przekreślonej cenie, gdy naliczony rabat nie ma własnej wartości.
+  /// null = wyłączone.
+  lowestPrice30dGrosze Int?
 
   updatedAt DateTime @updatedAt
 }
@@ -343,6 +353,9 @@ model EmailDiscount {
 
   /// Patrz DiscountCode.isSandbox.
   isSandbox Boolean @default(false)
+
+  /// Patrz DiscountCode.lowestPrice30dGrosze.
+  lowestPrice30dGrosze Int?
 
   members EmailDiscountMember[]
 

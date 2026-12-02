@@ -14,11 +14,14 @@ import { PromoBannerBar } from "@/components/site/PromoTopBanner";
 import {
   DateWindowFields,
   FormSection,
+  LOWEST_PRICE_MISSING_MESSAGE,
+  LowestPrice30dField,
   PricePreview,
   SegmentedControl,
   SwitchRow,
   inputClass,
   labelClass,
+  useLowestPrice30d,
 } from "./_shared";
 import type { SaleRow, WaitlistOptionRow } from "./types";
 
@@ -67,11 +70,7 @@ export const SaleForm = ({
 
   const [showBanner, setShowBanner] = useState(editing?.showBanner ?? false);
   const [bannerText, setBannerText] = useState(editing?.bannerText ?? "");
-  const [lowestZl, setLowestZl] = useState(
-    editing?.lowestPrice30dGrosze != null
-      ? String(editing.lowestPrice30dGrosze / 100).replace(".", ",")
-      : "",
-  );
+  const lowest = useLowestPrice30d(editing?.lowestPrice30dGrosze ?? null);
   const [notifyWaitlistId, setNotifyWaitlistId] = useState(
     editing?.notifyWaitlistId ?? "",
   );
@@ -109,6 +108,12 @@ export const SaleForm = ({
     : null;
 
   const handleSubmit = () => {
+    const lowestPrice30d = lowest.toGrosze();
+    if (lowestPrice30d === undefined) {
+      toast.error(LOWEST_PRICE_MISSING_MESSAGE);
+      return;
+    }
+
     const input: SaveSaleInput = {
       name,
       type,
@@ -120,10 +125,7 @@ export const SaleForm = ({
       showBanner,
       bannerText: bannerText.trim() === "" ? null : bannerText,
       notifyWaitlistId: notifyWaitlistId === "" ? null : notifyWaitlistId,
-      lowestPrice30d:
-        lowestZl.trim() === ""
-          ? null
-          : Math.round(Number(lowestZl.replace(",", ".")) * 100),
+      lowestPrice30d,
     };
 
     startSaving(async () => {
@@ -234,30 +236,16 @@ export const SaleForm = ({
             )}
           </div>
 
-          <div className="w-72 max-[560px]:w-full">
-            <label htmlFor="sf-lowest" className={labelClass}>
-              Najniższa cena z 30 dni przed promocją (zł)
-            </label>
-            <input
-              id="sf-lowest"
-              value={lowestZl}
-              onChange={(e) =>
-                setLowestZl(e.target.value.replace(/[^\d.,]/g, "").slice(0, 7))
-              }
-              inputMode="decimal"
-              placeholder="np. 99"
-              className={inputClass}
-            />
-            <p className="mt-1.5 text-xs text-gray-500">
-              Wymóg Omnibus — pokaże się przy każdej przekreślonej cenie tej
-              promocji (popup, koszyk).
-            </p>
-          </div>
-
           <PricePreview
             finalAmount={previewFinal}
             baseAmount={basePrice}
             formatPrice={formatPln}
+          />
+
+          <LowestPrice30dField
+            idPrefix="sf"
+            state={lowest}
+            description="Wymóg Omnibus przy publicznej przecenie — pokaże się przy przekreślonej cenie w popupie i koszyku. Wyłączone = wartość globalna z ustawień cen, jeśli jest włączona."
           />
         </FormSection>
 

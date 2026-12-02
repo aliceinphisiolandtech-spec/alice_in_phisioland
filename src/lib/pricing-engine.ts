@@ -32,6 +32,8 @@ export interface SaleInput {
   type: string; // "percent" | "fixed_price"
   percentOff: number | null;
   fixedPrice: number | null;
+  /** Omnibus: najniższa cena z 30 dni przed obniżką (grosze). */
+  lowestPrice30d?: number | null;
 }
 
 export interface EmailDiscountInput {
@@ -40,6 +42,8 @@ export interface EmailDiscountInput {
   type: string; // "percent" | "amount"
   percentOff: number | null;
   amountOff: number | null;
+  /** Omnibus: najniższa cena z 30 dni przed obniżką (grosze). */
+  lowestPrice30d?: number | null;
 }
 
 export interface CouponInput {
@@ -49,6 +53,8 @@ export interface CouponInput {
   percentOff: number | null;
   amountOff: number | null;
   stackableWithSale: boolean;
+  /** Omnibus: najniższa cena z 30 dni przed obniżką (grosze). */
+  lowestPrice30d?: number | null;
 }
 
 /** Jedna pozycja obniżki w podsumowaniu zamówienia. */
@@ -66,6 +72,12 @@ export interface PriceLine {
   label: string;
   /** O ile ta pozycja obniżyła kwotę. */
   amount: number;
+  /**
+   * Omnibus: najniższa cena z 30 dni przed obniżką ustawiona przy tym rabacie
+   * (grosze) albo null. Jedzie razem z pozycją, więc koszyk ma ją także po
+   * przeliczeniu ceny z kodem, bez osobnego zapytania.
+   */
+  lowestPrice30d: number | null;
 }
 
 export interface PriceResult {
@@ -103,6 +115,7 @@ function saleCandidate(amount: number, sale: SaleInput): Candidate {
         name: sale.name,
         label: `cena ${formatPln(finalAmount)}`,
         amount: amount - finalAmount,
+        lowestPrice30d: sale.lowestPrice30d ?? null,
       },
     };
   }
@@ -125,6 +138,7 @@ function saleCandidate(amount: number, sale: SaleInput): Candidate {
         amountOff: null,
       }),
       amount: discountAmount,
+      lowestPrice30d: sale.lowestPrice30d ?? null,
     },
   };
 }
@@ -148,6 +162,7 @@ function emailCandidate(
       name: discount.name,
       label: formatDiscountValue(value),
       amount: discountAmount,
+      lowestPrice30d: discount.lowestPrice30d ?? null,
     },
   };
 }
@@ -168,6 +183,7 @@ function couponCandidate(amount: number, coupon: CouponInput): Candidate {
       name: coupon.code,
       label: formatDiscountValue(value),
       amount: discountAmount,
+      lowestPrice30d: coupon.lowestPrice30d ?? null,
     },
   };
 }
@@ -241,4 +257,25 @@ export function calculatePrice({
   }
 
   return build(baseAmount, automaticFinal, automaticLines, true);
+}
+
+/**
+ * Omnibus: którą „najniższą cenę z 30 dni” pokazać przy przekreślonej cenie.
+ *
+ * - Bez realnej obniżki nic — nie ma przekreślenia, więc nie ma obowiązku.
+ * - Wartość z rabatu, który faktycznie wszedł do wyliczenia (pierwszy, który ją
+ *   ma — kolejność pozycji: obniżka automatyczna, potem kod).
+ * - W przeciwnym razie wartość globalna z ustawień cen (null = wyłączona).
+ */
+export function resolveOmnibusLowestPrice(
+  pricing: Pick<PriceResult, "baseAmount" | "finalAmount" | "lines">,
+  globalLowestPrice30d: number | null,
+): number | null {
+  if (pricing.finalAmount >= pricing.baseAmount) return null;
+
+  const fromLine = pricing.lines.find(
+    (line) => line.lowestPrice30d != null,
+  )?.lowestPrice30d;
+
+  return fromLine ?? globalLowestPrice30d;
 }

@@ -44,11 +44,11 @@ export interface CheckoutPricing {
   couponRejected: CouponRejectionReason | null;
   sandbox: SandboxInfo;
   /**
-   * Omnibus: najniższa cena z 30 dni przed obniżką dla każdej czynnej przeceny
-   * (ID przeceny -> grosze). Podsumowanie pokazuje ją przy przekreślonej cenie,
-   * gdy w wyliczeniu bierze udział dana przecena.
+   * Omnibus: globalna najniższa cena z 30 dni z ustawień cen (null = wyłączona).
+   * Wartości przypięte do konkretnych rabatów jadą w `pricing.lines`, a wybór
+   * robi `resolveOmnibusLowestPrice` — globalna jest tylko zapasem.
    */
-  omnibusLowestPrices: Record<string, number>;
+  omnibusGlobalLowestPrice: number | null;
 }
 
 export interface ResolveCheckoutPricingArgs {
@@ -102,6 +102,7 @@ export async function resolveCheckoutPricing({
       type: sale.type,
       percentOff: sale.percentOff,
       fixedPrice: sale.fixedPrice,
+      lowestPrice30d: sale.lowestPrice30dGrosze,
     }));
 
   // --- ZNIŻKI DLA PULI MAILI ---
@@ -124,6 +125,7 @@ export async function resolveCheckoutPricing({
       type: discount.type,
       percentOff: discount.percentOff,
       amountOff: discount.amountOff,
+      lowestPrice30d: discount.lowestPrice30dGrosze,
     }));
 
   // --- KOD RABATOWY ---
@@ -145,6 +147,7 @@ export async function resolveCheckoutPricing({
         percentOff: result.coupon.percentOff,
         amountOff: result.coupon.amountOff,
         stackableWithSale: result.coupon.stackableWithSale,
+        lowestPrice30d: result.coupon.lowestPrice30d,
       };
     } else {
       couponRejected = result.reason;
@@ -172,11 +175,7 @@ export async function resolveCheckoutPricing({
       active: sandboxActive,
       usesSandboxPrice,
     },
-    omnibusLowestPrices: Object.fromEntries(
-      activeSales
-        .filter((sale) => sale.lowestPrice30dGrosze !== null)
-        .map((sale) => [sale.id, sale.lowestPrice30dGrosze as number]),
-    ),
+    omnibusGlobalLowestPrice: settings.lowestPrice30dGrosze,
   };
 }
 

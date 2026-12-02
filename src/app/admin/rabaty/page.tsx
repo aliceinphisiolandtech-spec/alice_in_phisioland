@@ -129,6 +129,7 @@ export default async function AdminDiscountsPage({
     validUntil: code.validUntil?.toISOString() ?? null,
     isSandbox: code.isSandbox,
     stackableWithSale: code.stackableWithSale,
+    lowestPrice30dGrosze: code.lowestPrice30dGrosze,
     totalDiscountGrosze: codeSumById.get(code.id) ?? 0,
   }));
 
@@ -171,6 +172,7 @@ export default async function AdminDiscountsPage({
       validFrom: discount.validFrom?.toISOString() ?? null,
       validUntil: discount.validUntil?.toISOString() ?? null,
       isSandbox: discount.isSandbox,
+      lowestPrice30dGrosze: discount.lowestPrice30dGrosze,
       members: discount.members,
       ordersCount: stats?.count ?? 0,
       totalDiscountGrosze: stats?.sum ?? 0,
@@ -224,6 +226,7 @@ export default async function AdminDiscountsPage({
         sandboxPricing={sandboxView}
         sandboxEnabled={settingsRow.sandboxEnabled}
         sandboxItemCount={sandboxItemCount}
+        globalLowestPrice30d={settingsRow.lowestPrice30dGrosze}
       />
 
       <DiscountsTabs

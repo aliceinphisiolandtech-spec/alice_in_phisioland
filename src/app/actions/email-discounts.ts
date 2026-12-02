@@ -41,6 +41,7 @@ function toDbData(input: SaveEmailDiscountInput) {
     usageLimit: input.usageLimit,
     validFrom: input.validFrom ? new Date(input.validFrom) : null,
     validUntil: input.validUntil ? new Date(input.validUntil) : null,
+    lowestPrice30dGrosze: input.lowestPrice30d,
   };
 }
 

@@ -7,7 +7,10 @@ import {
   isSandboxActiveFor,
   resolveSettingsBasePrice,
 } from "@/lib/pricing-settings";
-import { calculatePrice } from "@/lib/pricing-engine";
+import {
+  calculatePrice,
+  resolveOmnibusLowestPrice,
+} from "@/lib/pricing-engine";
 import { resolveWaitlistPageStatus } from "@/lib/waitlist-status";
 
 /**
@@ -96,6 +99,8 @@ function buildPromoData(
   isLive: boolean,
   basePrice: number,
   priceVisible: boolean,
+  /** Omnibus: wartość globalna z ustawień cen — zapas, gdy przecena nie ma własnej. */
+  globalLowestPrice30d: number | null,
 ): PromoBannerData {
   // Cena liczona jak w koszyku, ale „na niby” z tą jedną przeceną — przed
   // startem pokazuje, ile e-book BĘDZIE kosztował w promocji.
@@ -108,6 +113,7 @@ function buildPromoData(
         type: sale.type,
         percentOff: sale.percentOff,
         fixedPrice: sale.fixedPrice,
+        lowestPrice30d: sale.lowestPrice30dGrosze,
       },
     ],
   });
@@ -133,7 +139,9 @@ function buildPromoData(
     // czego pokazywać (hasDiscount = false).
     promoPrice: priceVisible ? priced.finalAmount : priced.baseAmount,
     regularPrice: priced.baseAmount,
-    lowestPrice30d: priceVisible ? sale.lowestPrice30dGrosze : null,
+    lowestPrice30d: priceVisible
+      ? resolveOmnibusLowestPrice(priced, globalLowestPrice30d)
+      : null,
     startsAt: sale.validFrom?.toISOString() ?? null,
     endsAt: sale.validUntil?.toISOString() ?? null,
     notify:
@@ -160,7 +168,13 @@ async function loadPromoBanner(
     if (!picked) return null;
 
     const { basePrice } = resolveSettingsBasePrice(settings, sandboxActive);
-    return buildPromoData(picked.sale, picked.isLive, basePrice, true);
+    return buildPromoData(
+      picked.sale,
+      picked.isLive,
+      basePrice,
+      true,
+      settings.lowestPrice30dGrosze,
+    );
   } catch (error) {
     // Woła to layout całej części publicznej — błąd bazy ma zgasić pasek
     // i popup, a nie wywrócić każdą stronę.
@@ -193,7 +207,13 @@ export async function getPromoForWaitlistPage(
 
     const priceVisible = !picked.sale.isSandbox || sandboxActive;
     const { basePrice } = resolveSettingsBasePrice(settings, sandboxActive);
-    return buildPromoData(picked.sale, picked.isLive, basePrice, priceVisible);
+    return buildPromoData(
+      picked.sale,
+      picked.isLive,
+      basePrice,
+      priceVisible,
+      settings.lowestPrice30dGrosze,
+    );
   } catch (error) {
     console.error("Promo waitlist query error:", error);
     return null;

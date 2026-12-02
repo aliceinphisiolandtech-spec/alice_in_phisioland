@@ -4,15 +4,18 @@ import Image from "next/image";
 import { CheckCircle2 } from "lucide-react";
 import { CouponField, type CouponApplyResult } from "./CouponField";
 import { formatPln } from "@/lib/pricing";
-import type { PriceResult } from "@/lib/pricing-engine";
+import {
+  resolveOmnibusLowestPrice,
+  type PriceResult,
+} from "@/lib/pricing-engine";
 
 const STATIC_PRODUCT_IMAGE = "/landing-assets/E-book-presentation.webp";
 
 interface OrderSummaryProps {
   /** Pełne rozbicie ceny policzone po stronie serwera. */
   pricing: PriceResult;
-  /** Omnibus: ID przeceny -> najniższa cena z 30 dni przed obniżką (grosze). */
-  omnibusLowestPrices?: Record<string, number>;
+  /** Omnibus: globalna najniższa cena z 30 dni (grosze); null = wyłączona. */
+  omnibusGlobalLowestPrice?: number | null;
   appliedCode: string | null;
   outrankedCode: string | null;
   onCouponApplied: (result: CouponApplyResult) => void;
@@ -24,7 +27,7 @@ interface OrderSummaryProps {
 
 export const OrderSummary = ({
   pricing,
-  omnibusLowestPrices = {},
+  omnibusGlobalLowestPrice = null,
   appliedCode,
   outrankedCode,
   onCouponApplied,
@@ -40,13 +43,13 @@ export const OrderSummary = ({
   const showStrikeThrough =
     hasDiscount && pricing.baseAmount > pricing.finalAmount;
 
-  // Omnibus: przy przekreślonej cenie z przeceny musi stać najniższa cena
-  // z 30 dni przed obniżką. Bierzemy ją z przeceny, która faktycznie weszła
-  // do wyliczenia (kod rabatowy mógł ją przebić — wtedy linii przeceny nie ma).
-  const saleLine = pricing.lines.find((line) => line.kind === "sale");
-  const lowestPrice30d = saleLine
-    ? (omnibusLowestPrices[saleLine.sourceId] ?? null)
-    : null;
+  // Omnibus: przy przekreślonej cenie stoi najniższa cena z 30 dni przed
+  // obniżką — z rabatu, który faktycznie wszedł do wyliczenia, a gdy ten jej
+  // nie ma, z ustawień globalnych. Szczegóły w resolveOmnibusLowestPrice.
+  const lowestPrice30d = resolveOmnibusLowestPrice(
+    pricing,
+    omnibusGlobalLowestPrice,
+  );
 
   return (
     <div className="w-[380px] shrink-0 max-[1024px]:w-full">

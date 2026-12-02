@@ -48,6 +48,7 @@ function toDbData(input: SaveDiscountInput) {
     validFrom: input.validFrom ? new Date(input.validFrom) : null,
     validUntil: input.validUntil ? new Date(input.validUntil) : null,
     stackableWithSale: input.stackableWithSale,
+    lowestPrice30dGrosze: input.lowestPrice30d,
   };
 }
 

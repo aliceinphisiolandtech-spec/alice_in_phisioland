@@ -27,6 +27,8 @@ export interface ResolvedCoupon {
   amountOff: number | null;
   /** Czy kod wolno naliczyć na wierzch przeceny / zniżki mailowej. */
   stackableWithSale: boolean;
+  /** Omnibus: najniższa cena z 30 dni przed obniżką (grosze) albo null. */
+  lowestPrice30d: number | null;
 }
 
 export type ResolveCouponResult =
@@ -81,6 +83,7 @@ export async function resolveCoupon(
       percentOff: coupon.percentOff,
       amountOff: coupon.amountOff,
       stackableWithSale: coupon.stackableWithSale,
+      lowestPrice30d: coupon.lowestPrice30dGrosze,
     },
   };
 }

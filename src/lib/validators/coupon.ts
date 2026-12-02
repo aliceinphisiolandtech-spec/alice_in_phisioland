@@ -45,6 +45,18 @@ export const IsoDateSchema = z
   .nullable();
 
 /**
+ * Omnibus: najniższa cena z 30 dni przed obniżką (grosze). null = nie
+ * pokazujemy. Współdzielone przez kody, przeceny, zniżki mailowe i ustawienia
+ * globalne.
+ */
+export const LowestPrice30dSchema = z
+  .number()
+  .int("Cena musi być liczbą całkowitą groszy.")
+  .min(0, "Cena nie może być ujemna.")
+  .max(1_000_000, "Cena jest zbyt wysoka.")
+  .nullable();
+
+/**
  * Zapis kodu z panelu. Pola wartości rabatu są wzajemnie wykluczające się —
  * refine pilnuje, żeby do bazy nie trafił kod procentowy bez procentu (albo
  * kwotowy bez kwoty), bo taki rekord dawałby rabat 0 zł bez żadnego sygnału.
@@ -59,6 +71,7 @@ export const SaveDiscountSchema = z
     validFrom: IsoDateSchema,
     validUntil: IsoDateSchema,
     stackableWithSale: z.boolean(),
+    lowestPrice30d: LowestPrice30dSchema,
   })
   .refine(
     (data) => (data.type === "percent" ? data.percentOff !== null : true),

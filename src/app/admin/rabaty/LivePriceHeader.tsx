@@ -7,6 +7,7 @@ import {
   ArrowRight,
   FlaskConical,
   Pencil,
+  Scale,
   Tag,
   Users,
   Wallet,
@@ -17,10 +18,18 @@ import { formatPln } from "@/lib/pricing";
 import {
   toggleSandboxAction,
   updateBasePriceAction,
+  updateGlobalLowestPrice30dAction,
 } from "@/app/actions/pricing-settings";
 import { LoadingButton } from "@/components/ui/LoadingButton";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { Switch } from "./_shared";
+import {
+  Collapse,
+  Switch,
+  groszeToZlInput,
+  inputClass,
+  labelClass,
+  zlInputToGrosze,
+} from "./_shared";
 import type { PriceResult } from "@/lib/pricing-engine";
 
 interface LivePriceHeaderProps {
@@ -37,6 +46,8 @@ interface LivePriceHeaderProps {
   sandboxEnabled: boolean;
   /** Ile rabatów czeka w piaskownicy na publikację. */
   sandboxItemCount: number;
+  /** Omnibus: globalna najniższa cena z 30 dni (grosze); null = wyłączona. */
+  globalLowestPrice30d: number | null;
 }
 
 /** grosze -> "109" / "109,5" do pola tekstowego. */
@@ -196,6 +207,122 @@ const BasePriceEditor = ({
   );
 };
 
+/**
+ * Omnibus — globalna „najniższa cena z 30 dni”. Przełącznik odsłania pole
+ * z kwotą; wyłączenie zapisuje się od razu (czyści wartość), kwotę zapisuje
+ * przycisk. Na stronie pojawia się tylko przy przekreślonej cenie, gdy
+ * naliczony rabat nie ma własnej wartości.
+ */
+const GlobalLowestPriceEditor = ({ saved }: { saved: number | null }) => {
+  const router = useRouter();
+  const [enabled, setEnabled] = useState(saved !== null);
+  const [value, setValue] = useState(groszeToZlInput(saved));
+  const [isSaving, startSaving] = useTransition();
+
+  const persist = (grosze: number | null, message: string) => {
+    startSaving(async () => {
+      const res = await updateGlobalLowestPrice30dAction(grosze);
+
+      if (res.error) {
+        toast.error(res.error);
+        return;
+      }
+
+      toast.success(message);
+      router.refresh();
+    });
+  };
+
+  const handleToggle = () => {
+    const next = !enabled;
+    setEnabled(next);
+
+    // Wyłączenie ma działać od razu — inaczej dopisek zostałby na stronie,
+    // mimo że przełącznik w panelu pokazuje „wyłączone”.
+    if (!next && saved !== null) {
+      persist(null, "Najniższa cena z 30 dni wyłączona.");
+    }
+  };
+
+  const handleSave = () => {
+    const grosze = zlInputToGrosze(value);
+
+    if (grosze === null) {
+      toast.error("Podaj poprawną kwotę.");
+      return;
+    }
+
+    persist(grosze, "Najniższa cena z 30 dni zapisana.");
+  };
+
+  return (
+    <div className="border-t border-gray-100 px-5 py-4">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex min-w-0 items-start gap-3">
+          <div className="mt-0.5 shrink-0 rounded-lg bg-gray-100 p-2 text-gray-500">
+            <Scale size={16} />
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-gray-900">
+              Najniższa cena z 30 dni (Omnibus)
+              {saved !== null && (
+                <span className="ml-2 font-semibold text-[#0c493e]">
+                  {formatPln(saved)}
+                </span>
+              )}
+            </p>
+            <p className="mt-0.5 text-xs leading-relaxed text-gray-600">
+              Wartość globalna — pokazuje się pod przekreśloną ceną, gdy
+              naliczony rabat nie ma własnej. Bez obniżki nie pokazuje się
+              nigdzie.
+            </p>
+          </div>
+        </div>
+
+        <Switch
+          checked={enabled}
+          onChange={handleToggle}
+          disabled={isSaving}
+          label="Pokaż globalną najniższą cenę z 30 dni"
+        />
+      </div>
+
+      <Collapse open={enabled}>
+        <div className="flex flex-wrap items-end gap-2 pt-4 pl-11 max-[560px]:pl-0">
+          <div className="w-56 max-[560px]:w-full">
+            <label htmlFor="global-lowest" className={labelClass}>
+              Kwota (zł)
+            </label>
+            <input
+              id="global-lowest"
+              value={value}
+              onChange={(e) =>
+                setValue(e.target.value.replace(/[^\d.,]/g, "").slice(0, 7))
+              }
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleSave();
+              }}
+              inputMode="decimal"
+              placeholder="np. 99"
+              className={inputClass}
+            />
+          </div>
+
+          <LoadingButton
+            type="button"
+            onClick={handleSave}
+            isLoading={isSaving}
+            variant="primary"
+            className="rounded-lg text-xs font-bold uppercase tracking-wider"
+          >
+            Zapisz
+          </LoadingButton>
+        </div>
+      </Collapse>
+    </div>
+  );
+};
+
 /** Ścieżka dojścia do ceny: kwota bazowa → kolejne obniżki. */
 const Breakdown = ({ pricing }: { pricing: PriceResult }) => (
   <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -236,6 +363,7 @@ export const LivePriceHeader = ({
   sandboxPricing,
   sandboxEnabled,
   sandboxItemCount,
+  globalLowestPrice30d,
 }: LivePriceHeaderProps) => {
   const router = useRouter();
   const [isToggling, startToggling] = useTransition();
@@ -344,6 +472,8 @@ export const LivePriceHeader = ({
           sandboxEnabled={sandboxEnabled}
         />
       </div>
+
+      <GlobalLowestPriceEditor saved={globalLowestPrice30d} />
 
       {/* Zniżki mailowe zależą od konkretnego adresu, więc nie da się ich
           uczciwie wliczyć do jednej kwoty „dla wszystkich". */}

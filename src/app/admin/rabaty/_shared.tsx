@@ -2,11 +2,22 @@
 
 import React from "react";
 import { motion } from "framer-motion";
-import { Clock, FlaskConical, Infinity as InfinityIcon } from "lucide-react";
+import {
+  Clock,
+  FlaskConical,
+  Infinity as InfinityIcon,
+  Scale,
+} from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { DatePicker } from "@/components/ui/DatePicker";
 import { formatBoundary, formatLocalDate } from "@/lib/date-input";
-import { COLLAPSE, SPRING, labelClass } from "@/components/admin/ui/primitives";
+import {
+  COLLAPSE,
+  SPRING,
+  SwitchRow,
+  inputClass,
+  labelClass,
+} from "@/components/admin/ui/primitives";
 import type { DiscountStatus } from "@/lib/discounts";
 
 /**
@@ -213,6 +224,94 @@ export const DateWindowFields = ({
       )}
     </p>
   </div>
+);
+
+// --- OMNIBUS: NAJNIŻSZA CENA Z 30 DNI ---
+
+/** grosze -> "99" / "99,5" do pola tekstowego; null -> "". */
+export function groszeToZlInput(grosze: number | null): string {
+  return grosze == null ? "" : String(grosze / 100).replace(".", ",");
+}
+
+/** "99,50" -> 9950; puste albo niepoprawne -> null. */
+export function zlInputToGrosze(value: string): number | null {
+  const normalized = value.replace(",", ".").trim();
+  if (normalized === "") return null;
+
+  const parsed = Number(normalized);
+  if (!Number.isFinite(parsed) || parsed < 0) return null;
+
+  return Math.round(parsed * 100);
+}
+
+export const LOWEST_PRICE_MISSING_MESSAGE =
+  "Podaj najniższą cenę z 30 dni albo wyłącz tę opcję.";
+
+/**
+ * Stan pola „najniższa cena z 30 dni” w formularzu rabatu. Przełącznik
+ * i kwota to w bazie jedno pole: wyłączony = null.
+ */
+export function useLowestPrice30d(initialGrosze: number | null) {
+  const [enabled, setEnabled] = React.useState(initialGrosze != null);
+  const [value, setValue] = React.useState(groszeToZlInput(initialGrosze));
+
+  return {
+    enabled,
+    toggle: () => setEnabled((current) => !current),
+    value,
+    setValue,
+    /**
+     * Wartość do zapisu: null = wyłączone, undefined = włączone, ale bez
+     * poprawnej kwoty (formularz ma wtedy pokazać błąd, a nie zapisać null).
+     */
+    toGrosze: (): number | null | undefined => {
+      if (!enabled) return null;
+      return zlInputToGrosze(value) ?? undefined;
+    },
+  };
+}
+
+/**
+ * Przełącznik „Pokaż najniższą cenę z 30 dni” z polem na kwotę. Ten sam
+ * w kodach, przecenach i zniżkach mailowych — wpisana kwota pojawia się
+ * na stronie przy przekreślonej cenie, gdy ten rabat naliczy się w koszyku.
+ */
+export const LowestPrice30dField = ({
+  idPrefix,
+  state,
+  description,
+}: {
+  idPrefix: string;
+  state: ReturnType<typeof useLowestPrice30d>;
+  description: string;
+}) => (
+  <SwitchRow
+    checked={state.enabled}
+    onChange={state.toggle}
+    title="Pokaż najniższą cenę z 30 dni"
+    description={description}
+    icon={<Scale size={16} />}
+  >
+    <div className="w-72 max-[560px]:w-full">
+      <label htmlFor={`${idPrefix}-lowest`} className={labelClass}>
+        Najniższa cena z 30 dni przed obniżką (zł)
+      </label>
+      <input
+        id={`${idPrefix}-lowest`}
+        value={state.value}
+        onChange={(e) =>
+          state.setValue(e.target.value.replace(/[^\d.,]/g, "").slice(0, 7))
+        }
+        inputMode="decimal"
+        placeholder="np. 99"
+        className={inputClass}
+      />
+      <p className="mt-1.5 text-xs text-gray-500">
+        Pokaże się na stronie pod przekreśloną ceną: „Najniższa cena z 30 dni
+        przed obniżką: …”.
+      </p>
+    </div>
+  </SwitchRow>
 );
 
 /**

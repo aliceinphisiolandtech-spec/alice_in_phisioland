@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "postinstall": "prisma generate",
     "waitlist:groups": "node --env-file=.env scripts/mailerlite-groups.js",
-    "waitlist:seed": "node --env-file=.env prisma/seedWaitlist.js"
+    "waitlist:seed": "node --env-file=.env prisma/seedWaitlist.js",
+    "push": "node scripts/push.js"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

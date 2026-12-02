@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { calculatePrice, type PriceResult } from "@/lib/pricing-engine";
+import {
+  calculatePrice,
+  resolveOmnibusLowestPrice,
+  type PriceResult,
+} from "@/lib/pricing-engine";
 import { MIN_CHARGE_GROSZE } from "@/lib/pricing";
 
 /**
@@ -270,5 +274,56 @@ describe("snapshot pozycji", () => {
     expect(sale?.name).toBe("Promocja premierowa");
     expect(coupon?.sourceId).toBe("code-1");
     expect(coupon?.name).toBe("ALICJA10");
+  });
+});
+
+describe("Omnibus — najniższa cena z 30 dni", () => {
+  const GLOBAL = 9_900;
+
+  it("bez obniżki nie pokazujemy nic, nawet przy włączonej wartości globalnej", () => {
+    const result = calculatePrice({ baseAmount: BASE });
+
+    expect(resolveOmnibusLowestPrice(result, GLOBAL)).toBeNull();
+  });
+
+  it("wartość przypięta do naliczonego rabatu wygrywa z globalną", () => {
+    const result = calculatePrice({
+      baseAmount: BASE,
+      coupon: { ...percentCoupon(10), lowestPrice30d: 8_900 },
+    });
+
+    expect(resolveOmnibusLowestPrice(result, GLOBAL)).toBe(8_900);
+  });
+
+  it("rabat bez własnej wartości korzysta z globalnej", () => {
+    const result = calculatePrice({
+      baseAmount: BASE,
+      emailDiscounts: [percentEmail(15)],
+    });
+
+    expect(resolveOmnibusLowestPrice(result, GLOBAL)).toBe(GLOBAL);
+    expect(resolveOmnibusLowestPrice(result, null)).toBeNull();
+  });
+
+  it("bierze wartość z rabatu, który faktycznie wszedł do ceny", () => {
+    // Kod bez łączenia przebija przecenę — liczy się wartość kodu, nie przeceny.
+    const result = calculatePrice({
+      baseAmount: BASE,
+      sales: [{ ...percentSale(10), lowestPrice30d: 7_000 }],
+      coupon: { ...percentCoupon(30), lowestPrice30d: 8_000 },
+    });
+
+    expect(result.lines.map((line) => line.kind)).toEqual(["coupon"]);
+    expect(resolveOmnibusLowestPrice(result, GLOBAL)).toBe(8_000);
+  });
+
+  it("przy łączeniu pierwszeństwo ma obniżka automatyczna", () => {
+    const result = calculatePrice({
+      baseAmount: BASE,
+      sales: [{ ...percentSale(20), lowestPrice30d: 7_000 }],
+      coupon: { ...percentCoupon(10, true), lowestPrice30d: 8_000 },
+    });
+
+    expect(resolveOmnibusLowestPrice(result, GLOBAL)).toBe(7_000);
   });
 });
